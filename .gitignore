@@ -1,0 +1,56 @@
+# Ambiente virtual
+.venv/
+venv/
+env/
+ENV/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Dados brutos baixados das APIs (nunca versionar — manter apenas .gitkeep)
+data/raw/*
+!data/raw/.gitkeep
+
+# Nota: data/processed/*.csv (< 100 KB) É versionado intencionalmente para que
+# o workflow agendado (.github/workflows/update_data.yml) atualize as séries
+# macroeconômicas mensais do BCB/IBGE automaticamente no GitHub.
+# Bloqueamos apenas formatos pesados ou temporários:
+data/processed/*.parquet
+
+# Arquivos pesados de modelo
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.onnx
+
+# Bancos locais temporários
+*.duckdb
+*.duckdb.wal
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

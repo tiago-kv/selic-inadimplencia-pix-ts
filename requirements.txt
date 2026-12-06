@@ -1,0 +1,1 @@
+# Dependências serão fixadas na Etapa 2 após instalação no .venv (Python 3.11).
