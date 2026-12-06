@@ -1,0 +1,47 @@
+name: Atualização Mensal BCB/IBGE (DataOps)
+
+on:
+  schedule:
+    # Executa automaticamente todo dia 5 de cada mês às 10:00 UTC (após publicação mensal BCB/IBGE)
+    - cron: "0 10 5 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-macro-pix:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalar dependências mínimas de coleta e ETL
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests truststore pandas numpy pyarrow duckdb scipy statsmodels
+
+      - name: Coletar APIs oficiais (BCB SGS + BCB Olinda SPI Pix + IBGE SIDRA)
+        run: python -m src.download_data --force
+
+      - name: Consolidar e validar base mensal em data/processed/
+        run: python -m src.features
+
+      - name: Verificar e commitar atualizações em data/processed/
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet data/processed/; then
+            echo "Nenhuma nova competência mensal publicada pelo BCB/IBGE."
+          else
+            git add data/processed/macro_mensal.csv data/processed/pix_mensal.csv data/processed/metadata_atualizacao.json
+            git commit -m "chore(data): atualização automática mensal BCB/IBGE [skip ci]"
+            git push
+          fi

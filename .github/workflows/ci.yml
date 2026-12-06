@@ -1,0 +1,29 @@
+name: CI — Testes de Pipeline Temporal
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalar dependências (núcleo analítico + testes)
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests truststore pandas numpy pyarrow duckdb scipy statsmodels lightgbm scikit-learn matplotlib seaborn pytest
+
+      - name: Executar suíte pytest (séries sintéticas e validação anti-leakage)
+        run: pytest -v
