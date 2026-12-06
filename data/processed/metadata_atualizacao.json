@@ -1,0 +1,15 @@
+{
+  "atualizado_em_utc": "2026-12-06T15:59:54Z",
+  "macro_mensal": {
+    "linhas": 176,
+    "inicio": "2012-03",
+    "fim": "2026-10",
+    "tamanho_kb": 20.67
+  },
+  "pix_mensal": {
+    "linhas": 73,
+    "inicio": "2020-11",
+    "fim": "2026-11",
+    "tamanho_kb": 8.46
+  }
+}
