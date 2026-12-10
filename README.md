@@ -14,14 +14,14 @@ O estudo responde a três perguntas centrais para áreas de **Risco de Crédito,
 
 ---
 
-## Principais Resultados Executivos
+## Visão Geral dos Resultados
 
-| Pergunta de Negócio | Achado Quantificado (Dados Oficiais BCB + IBGE) |
+| Tema | Achado Quantificado (Dados Oficiais BCB + IBGE) |
 | :--- | :--- |
-| **Q1 — Defasagem ótima da Selic (CCF em 1ª diferença estacionária)** | **PF responde ~6 meses antes que PJ:** pico de $\Delta\text{Selic}_{t-k} \to \Delta\text{Inadimplência PF}$ em **8 meses** ($r = +0{,}323$, $p = 0{,}00002$; janela forte 5–9m) vs **14 meses em PJ** ($r = +0{,}323$, $p = 0{,}00003$; janela 10–15m). |
-| **Q2 — Campeão em Crédito (Holdout 12m: `2025-11` → `2026-10`)** | **SARIMAX com exógenas defasadas em 12m** vence em ambas as carteiras: **MAPE 2,24% (RMSE 0,149 p.p.) em PF** e **MAPE 2,94% (RMSE 0,100 p.p.) em PJ** — redução de **~88% no erro** vs *Seasonal Naive* em PF (`23,08%`). |
-| **Q2 — Campeão no Pix (Holdout 12m: `2025-12` → `2026-11`)** | **Prophet multiplicativo** vence em quantidade e valor: **MAPE 2,73% (RMSE 0,229 bi)** em transações e **MAPE 2,13% (RMSE R$ 0,080 tri)** em volume financeiro, acompanhando a expansão até **7,28 bi tx** e **R$ 3,26 tri/mês** (`2026-11`). |
-| **Q3 — Diagnóstico de Resíduos & Choques Reais** | Todas as 4 séries passam em **Ljung-Box no holdout** ($p \in [0{,}12; 0{,}67]$), **ARCH-LM** ($p \in [0{,}12; 0{,}96]$) e **Shapiro-Wilk** ($p \in [0{,}056; 0{,}770]$). Os maiores outliers ($|z| > 2$) capturam **Auxílio Emergencial/moratória (jun/2020)**, **efeito Americanas >90d (abr/2023)**, **Res. CMN 4.966 / IFRS 9 (jan/2025)** e **episódio IN RFB / fake news do Pix (jan/2025)**. |
+| **Defasagem ótima da Selic (CCF em 1ª diferença estacionária)** | **PF responde ~6 meses antes que PJ:** pico de ΔSelic(t−k) → ΔInadimplência PF em **8 meses** (r = +0,323; p = 0,00002; janela forte 5–9m) vs **14 meses em PJ** (r = +0,323; p = 0,00003; janela 10–15m). |
+| **Campeão em Crédito (Holdout 12m: `2025-11` → `2026-10`)** | **SARIMAX com exógenas defasadas em 12m** vence em ambas as carteiras: **MAPE 2,24% (RMSE 0,149 p.p.) em PF** e **MAPE 2,94% (RMSE 0,100 p.p.) em PJ** — redução de **~88% no erro** vs *Seasonal Naive* em PF (`23,08%`). |
+| **Campeão no Pix (Holdout 12m: `2025-12` → `2026-11`)** | **Prophet multiplicativo** vence em quantidade e valor: **MAPE 2,73% (RMSE 0,229 bi)** em transações e **MAPE 2,13% (RMSE R&#36; 0,080 tri)** em volume financeiro, acompanhando a expansão até **7,28 bi tx** e **R&#36; 3,26 tri/mês** (`2026-11`). |
+| **Diagnóstico de Resíduos & Choques Reais** | Todas as 4 séries passam em **Ljung-Box no holdout** (p entre 0,12 e 0,67), **ARCH-LM** (p entre 0,12 e 0,96) e **Shapiro-Wilk** (p entre 0,056 e 0,770). Os maiores outliers (&#124;z&#124; > 2) capturam **Auxílio Emergencial/moratória (jun/2020)**, **efeito Americanas >90d (abr/2023)**, **Res. CMN 4.966 / IFRS 9 (jan/2025)** e **episódio IN RFB / fake news do Pix (jan/2025)**. |
 
 ---
 
@@ -31,7 +31,7 @@ O estudo responde a três perguntas centrais para áreas de **Risco de Crédito,
 ![Ciclos Selic e Inadimplência](reports/figures/01_eda_ciclos_selic_inadimplencia.png)
 
 ### Função de Correlação Cruzada (CCF) em 1ª Diferença Estacionária — Sem Correlação Espúria
-Os testes **ADF e KPSS** confirmam que as séries em nível são integradas $I(1)$. Ao diferenciar ($\Delta\text{Selic}$ com `ADF p = 0,0016`), elimina-se a tendência estocástica e revela-se a assimetria real entre famílias e empresas:
+Os testes **ADF e KPSS** confirmam que as séries em nível são integradas I(1). Ao diferenciar (ΔSelic com `ADF p = 0,0016`), elimina-se a tendência estocástica e revela-se a assimetria real entre famílias e empresas:
 ![CCF Lags Selic PF vs PJ](reports/figures/02_eda_lags_selic_pf_pj.png)
 
 ### Expansão Estrutural e Sazonalidade de Calendário do Pix (2020–2026)
@@ -44,20 +44,20 @@ Agregado a partir de **2.224 dias liquidados no SPI** (`73 meses fechados`, desc
 
 Para garantir **zero *data leakage***:
 - Todas as exógenas macroeconômicas (`selic_lag12`, `juro_real_lag12`, `desocupacao_lag12`) são defasadas em **12 meses**, sendo 100% conhecidas na origem do *holdout* de 12 meses.
-- O **LightGBM** opera em modo **recursivo multi-step** prevendo a 1ª diferença ($\Delta y_t$) para extrapolar tendências sem jamais consultar valores reais do período de teste.
+- O **LightGBM** opera em modo **recursivo multi-step** prevendo a 1ª diferença (Δy) para extrapolar tendências sem jamais consultar valores reais do período de teste.
 
 ### Carteira de Crédito — Inadimplência PF e PJ (`2025-11` → `2026-10`)
 
 | Série | Modelo | CV RMSE (Expanding) | Holdout MAE | Holdout RMSE | Holdout MAPE (%) | Holdout sMAPE (%) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Inadimplência PF** | **SARIMAX (Campeão)** | **0,2385** | **0,1264** | **0,1491** | **2,24%** | **2,27%** |
-| Inadimplência PF | LightGBM recursivo ($\Delta y$) | 0,2739 | 0,6533 | 0,7511 | 11,34% | 12,24% |
+| Inadimplência PF | LightGBM recursivo (Δy) | 0,2739 | 0,6533 | 0,7511 | 11,34% | 12,24% |
 | Inadimplência PF | Prophet | 0,4057 | 1,0976 | 1,1199 | 19,49% | 21,66% |
 | Inadimplência PF | Seasonal Naive (baseline) | 0,4889 | 1,2800 | 1,2920 | 23,08% | 26,21% |
 | **Inadimplência PJ** | **SARIMAX (Campeão)** | **0,2133** | **0,0889** | **0,0996** | **2,94%** | **2,88%** |
 | Inadimplência PJ | Prophet | 0,4411 | 0,0986 | 0,1166 | 3,29% | 3,37% |
 | Inadimplência PJ | Seasonal Naive (baseline) | 0,3893 | 0,4908 | 0,4981 | 15,74% | 17,13% |
-| Inadimplência PJ | LightGBM recursivo ($\Delta y$) | 0,1556 | 0,4187 | 0,5014 | 12,95% | 14,23% |
+| Inadimplência PJ | LightGBM recursivo (Δy) | 0,1556 | 0,4187 | 0,5014 | 12,95% | 14,23% |
 
 ![Previsão Out-of-Sample Inadimplência](reports/figures/04_model_previsao_inadimplencia.png)
 
@@ -67,12 +67,12 @@ Para garantir **zero *data leakage***:
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Pix Quantidade (bi)** | **Prophet Multiplicativo (Campeão)** | 0,3580 | **0,1922** | **0,2288** | **2,73%** | **2,69%** |
 | Pix Quantidade (bi) | SARIMAX `(1,1,1)(0,1,1,12)` | 0,4130 | 0,2452 | 0,2921 | 3,50% | 3,42% |
-| Pix Quantidade (bi) | LightGBM recursivo ($\Delta y$) | **0,2833** | 0,3948 | 0,4636 | 5,66% | 5,45% |
+| Pix Quantidade (bi) | LightGBM recursivo (Δy) | **0,2833** | 0,3948 | 0,4636 | 5,66% | 5,45% |
 | Pix Quantidade (bi) | Seasonal Naive (baseline) | 1,3874 | 1,1221 | 1,1328 | 16,22% | 17,69% |
-| **Pix Valor (R$ tri)** | **Prophet Multiplicativo (Campeão)** | 0,0974 | **0,0652** | **0,0802** | **2,13%** | **2,15%** |
-| Pix Valor (R$ tri) | SARIMAX `(1,1,1)(0,1,1,12)` | **0,0934** | 0,0762 | 0,1062 | 2,50% | 2,52% |
-| Pix Valor (R$ tri) | LightGBM recursivo ($\Delta y$) | 0,1183 | 0,1213 | 0,1712 | 3,97% | 4,13% |
-| Pix Valor (R$ tri) | Seasonal Naive (baseline) | 0,6388 | 0,6413 | 0,6486 | 21,16% | 23,73% |
+| **Pix Valor (R&#36; tri)** | **Prophet Multiplicativo (Campeão)** | 0,0974 | **0,0652** | **0,0802** | **2,13%** | **2,15%** |
+| Pix Valor (R&#36; tri) | SARIMAX `(1,1,1)(0,1,1,12)` | **0,0934** | 0,0762 | 0,1062 | 2,50% | 2,52% |
+| Pix Valor (R&#36; tri) | LightGBM recursivo (Δy) | 0,1183 | 0,1213 | 0,1712 | 3,97% | 4,13% |
+| Pix Valor (R&#36; tri) | Seasonal Naive (baseline) | 0,6388 | 0,6413 | 0,6486 | 21,16% | 23,73% |
 
 ![Previsão Out-of-Sample Pix](reports/figures/05_model_previsao_pix.png)
 
@@ -82,12 +82,12 @@ Para garantir **zero *data leakage***:
 
 ## 3. Diagnóstico Formal de Resíduos e Choques Macroeconômicos
 
-| Série | LB Holdout $p$(6) | LB In-Sample $p$(12) | ARCH-LM $p$(6) | Shapiro-Wilk $p$ | Principal Choque Estrutural Detectado ($|z| > 2$) |
+| Série | LB Holdout p(6) | LB In-Sample p(12) | ARCH-LM p(6) | Shapiro-Wilk p | Principal Choque Estrutural Detectado (&#124;z&#124; > 2) |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **Inadimplência PF** | **0,1200** ✓ | 0,0265 | **0,4172** ✓ | **0,7698** ✓ | `2020-06` (`-0,28 p.p.`, Auxílio/Moratória) e `2025-01` (`+0,27 p.p.`, Res. CMN 4.966) |
 | **Inadimplência PJ** | **0,6739** ✓ | **0,1820** ✓ | **0,1231** ✓ | **0,0564** ✓ | `2023-12` (`-0,35 p.p.`, renegociação) e `2023-04` (`+0,25 p.p.`, pós-Americanas >90d) |
 | **Pix Quantidade** | **0,5790** ✓ | **0,1055** ✓ | **0,7592** ✓ | **0,1763** ✓ | `2025-01` (`-0,29 bi`, `z = -3,05`, episódio IN RFB / *fake news* do Pix) |
-| **Pix Valor (R$)** | **0,5163** ✓ | **0,9281** ✓ | **0,9609** ✓ | **0,0666** ✓ | `2024-04` (`+R$ 0,19 tri`, `z = +3,31`) e `2025-01` (`-R$ 0,12 tri`) |
+| **Pix Valor (R&#36;)** | **0,5163** ✓ | **0,9281** ✓ | **0,9609** ✓ | **0,0666** ✓ | `2024-04` (`+R&#36; 0,19 tri`, `z = +3,31`) e `2025-01` (`-R&#36; 0,12 tri`) |
 
 ![Diagnóstico de Resíduos Crédito](reports/figures/06_diagnostico_residuos_inadimplencia.png)
 ![Diagnóstico de Resíduos Pix e Placar Final](reports/figures/07_diagnostico_residuos_pix.png)
@@ -98,7 +98,7 @@ Para garantir **zero *data leakage***:
 
 ### Fontes Públicas Consultadas via API (Zero Download Manual)
 - **BCB SGS (`api.bcb.gov.br`):** `4189` (Selic mensal anualizada base 252), `21082` (Inadimplência Total >90d), `21083` (Inadimplência PJ), `21084` (Inadimplência PF).
-- **BCB Olinda SPI (`olinda.bcb.gov.br`):** `PixLiquidadosAtual` (liquidações diárias oficiais do SPI desde nov/2020, agregadas em meses fechados com $\ge 28$ dias).
+- **BCB Olinda SPI (`olinda.bcb.gov.br`):** `PixLiquidadosAtual` (liquidações diárias oficiais do SPI desde nov/2020, agregadas em meses fechados com ≥ 28 dias).
 - **IBGE SIDRA (`apisidra.ibge.gov.br`):** Tabela `1737` (`v/63` IPCA mensal, `v/2265` IPCA 12 meses) e Tabela `6381` (`v/4099` PNAD Contínua — Taxa de Desocupação).
 
 ### Estrutura do Repositório
@@ -117,7 +117,7 @@ selic-inadimplencia-pix-ts/
 │   ├── 01_eda.ipynb               # Ciclos monetários, ADF/KPSS, CCF (lags) e sazonalidade do Pix
 │   └── 02_model.ipynb             # Benchmark dos 4 modelos + diagnóstico formal de resíduos
 ├── reports/
-│   ├── figures/                   # 7 gráficos executivos 300 DPI (01 a 07)
+│   ├── figures/                   # Gráficos de EDA, previsão e resíduos (01 a 07)
 │   └── model_metrics.json         # Métricas CV/Holdout e p-valores de diagnóstico
 ├── src/
 │   ├── config.py                  # Caminhos 100% portáteis via pathlib e códigos oficiais BCB/IBGE
@@ -128,14 +128,14 @@ selic-inadimplencia-pix-ts/
 ├── tests/
 │   └── test_pipeline.py           # Suíte pytest (portabilidade, Fisher, CCF sintético, anti-leakage, modelos)
 ├── DECISOES.md                    # Registro das decisões econométricas, ML e DataOps
-├── PLANO_EXECUCAO.md              # Escopo, perguntas de negócio e critérios de aceite
-├── RELATORIO_ENTREGA.md           # Relatório final consolidado de entrega e auditoria
+├── LICENSE
+├── pytest.ini
 └── requirements.txt               # Dependências fixadas (Python 3.11)
 ```
 
 ---
 
-## 5. Como Reproduzir Localmente
+## 5. Execução
 
 ```bash
 # 1. Clonar e criar ambiente virtual isolado (Python 3.11)
@@ -159,7 +159,7 @@ python -m src.features
 python -m src.train
 
 # 5. Executar testes automatizados (sem dependência de rede)
-pytest -v
+python -m pytest -v
 ```
 
 > **Automação no GitHub:** o workflow [`.github/workflows/update_data.yml`](.github/workflows/update_data.yml) executa mensalmente no dia 5 às 10h UTC (ou sob demanda via *Actions → Run workflow*), coleta automaticamente as novas competências do BCB/IBGE e faz *commit* em `data/processed/` apenas se houver novos dados publicados.

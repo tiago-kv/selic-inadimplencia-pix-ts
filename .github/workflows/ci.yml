@@ -26,4 +26,4 @@ jobs:
           pip install requests truststore pandas numpy pyarrow duckdb scipy statsmodels lightgbm scikit-learn matplotlib seaborn pytest
 
       - name: Executar suíte pytest (séries sintéticas e validação anti-leakage)
-        run: pytest -v
+        run: python -m pytest -v

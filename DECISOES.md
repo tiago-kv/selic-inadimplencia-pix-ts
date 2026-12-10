@@ -1,12 +1,12 @@
-# Registro de Decisões Técnicas — Selic, Inadimplência e Pix (Séries Temporais)
+# Decisões Técnicas — Selic, Inadimplência e Pix
 
-Este documento registra o **porquê** das escolhas técnicas de engenharia de dados, econometria, Machine Learning temporal e automação DataOps para defesa em entrevistas.
+Escolhas de coleta, econometria, modelagem temporal e automação de atualização dos dados, com a evidência que motivou cada uma.
 
 ---
 
 ## 1. Arquitetura Portátil e Governança de Dados Leves para GitHub Actions
 - **Decisão:** Bloquear `.venv/`, `.env`, `data/raw/*` e modelos pesados no `.gitignore`, mas **versionar os CSVs mensais agregados leves (`data/processed/macro_mensal.csv` ~21 KB e `pix_mensal.csv` ~8,5 KB)** usando exclusivamente `pathlib` (caminhos relativos) no código.
-- **Por quê:** Ao contrário de microdados de centenas de milhares de linhas (Projetos 1 e 2), séries macroeconômicas mensais têm ~73 a ~176 linhas (< 30 KB no total). Versionar a camada tratada leve permite que o workflow agendado (`.github/workflows/update_data.yml`) atualize automaticamente a base oficial no GitHub todo mês com rastreabilidade completa via `git diff`.
+- **Por quê:** Ao contrário de microdados com centenas de milhares de linhas, séries macroeconômicas mensais têm ~73 a ~176 linhas (< 30 KB no total). Versionar a camada tratada leve permite que o workflow agendado (`.github/workflows/update_data.yml`) atualize automaticamente a base oficial no GitHub todo mês com rastreabilidade completa via `git diff`.
 
 ## 2. Escolha das Séries Oficiais e Descoberta do Endpoint SPI do Pix
 - **Decisão:** Utilizar a API SGS do BCB (`4189` Selic mensal anualizada base 252; `21082`/`21083`/`21084` Inadimplência >90 dias Total/PJ/PF), a API SIDRA do IBGE (`1737` IPCA mensal `v/63` e 12m `v/2265`; `6381` PNAD Contínua Desocupação `v/4099`) e o endpoint oficial OData **SPI (`PixLiquidadosAtual`)** do BCB Olinda em vez do endpoint `EstatisticasTransacoesPix`.
@@ -15,7 +15,7 @@ Este documento registra o **porquê** das escolhas técnicas de engenharia de da
   2. **Auditoria de unidade:** validou-se matematicamente que o campo `Total` é reportado em **milhares de reais** (`Total * 1000 / Quantidade == Media` até os centavos). Meses parciais em andamento (< 28 dias observados) são filtrados antes da agregação mensal para evitar falsas quedas artificiais na ponta da série.
   3. **Juro Real Ex-Post (Equação de Fisher):** derivado como `((1 + Selic/100) / (1 + IPCA_12m/100) - 1) * 100`, capturando o aperto monetário real acima da inflação.
 
-## 3. Prevenção de Correlação Espúria e Evidência Empírica dos Lags (Q1)
+## 3. Prevenção de Correlação Espúria e Evidência Empírica dos Lags
 - **Decisão:** Aplicar **ADF + KPSS** em nível e 1ª diferença, e estimar a **Correlação Cruzada (CCF)** estritamente sobre as **1ªs diferenças estacionárias** ($\Delta\text{Selic}_{t-k}$ vs $\Delta\text{Inadimplência}_t$).
 - **Achado empírico:** Em nível, as séries são não estacionárias $I(1)$. Na 1ª diferença estacionária (`ADF p = 0,0016` para $\Delta\text{Selic}$):
   - **Pessoa Física (`21084`):** pico estatisticamente significativo em **lag = 8 meses** ($r = +0{,}323$, $p = 0{,}00002$, banda 95% $\pm 0{,}152$), com janela forte entre **5 e 9 meses**.
@@ -27,13 +27,13 @@ Este documento registra o **porquê** das escolhas técnicas de engenharia de da
 - **Regra anti-vazamento em exógenas:** Todas as variáveis exógenas do `SARIMAX`, `Prophet` e `LightGBM` (`selic_lag12`, `juro_real_lag12`, `desocupacao_lag12`) são defasadas em **12 meses**. Como o horizonte de previsão é de 12 meses, todos os valores de entrada do *holdout* já eram 100% conhecidos na origem da previsão — eliminando o erro comum de alimentar exógenas contemporâneas futuras no conjunto de teste.
 - **Regra anti-vazamento no ML:** `LightGBM` opera em modo **recursivo multi-step** prevendo a **1ª diferença ($\Delta y_t$)** e reconstruindo $\hat{y}_t = \hat{y}_{t-1} + \widehat{\Delta y}_t$, sem nunca acessar valores reais do *holdout* e contornando a incapacidade estrutural de árvores em extrapolar tendências crescentes (como o Pix).
 
-## 5. Estratégia Prophet + Fallback ETS/Holt-Winters e Seleção de Modelos (Q2)
+## 5. Estratégia Prophet + Fallback ETS/Holt-Winters e Seleção de Modelos
 - **Decisão:** Utilizar `prophet==1.5.0` (validado nativamente via `cmdstanpy` no Windows e Linux) com *fallback* automático transparente para `ExponentialSmoothing` (ETS/Holt-Winters via `statsmodels`) caso o binário do CmdStan esteja indisponível em algum ambiente restrito.
 - **Achado empírico — "No Free Lunch" em Séries Temporais:**
   - **Crédito (PF e PJ):** **SARIMAX com exógenas macro defasadas** vence com folga (**2,24% MAPE em PF** e **2,94% em PJ**, contra `23,08%` e `15,74%` do *Seasonal Naive*), porque o choque de Selic rumo a 15% em 2024–2025 impulsionou uma mudança de regime em 2025–2026 invisível a modelos univariados.
   - **Pix (Quantidade e Valor):** **Prophet multiplicativo** vence em ambas as séries (**2,73% MAPE em Qtd** e **2,13% em Valor**, contra `16,22%` e `21,16%` do *Seasonal Naive*), capturando com precisão a tendência estrutural de adoção e a sazonalidade proporcional de calendário (queda em jan `-10,1%`, saltos em mar `+14,4%` e dez `+12,3%`).
 
-## 6. Diagnóstico Formal de Resíduos e Interpretação de Choques Reais (Q3)
+## 6. Diagnóstico Formal de Resíduos e Interpretação de Choques Reais
 - **Decisão:** Submeter os resíduos *in-sample* (1-step-ahead após *burn-in*) e *out-of-sample* (holdout 12m) aos testes **Ljung-Box**, **ARCH-LM**, **Shapiro-Wilk** e **Jarque-Bera**, conectando os maiores $|z| \ge 2$ à linha do tempo econômica brasileira.
 - **Achados:**
   - **Ruído branco no holdout:** todas as 4 séries passam em Ljung-Box fora da amostra ($p \in [0{,}12; 0{,}67]$ em lag 6).
